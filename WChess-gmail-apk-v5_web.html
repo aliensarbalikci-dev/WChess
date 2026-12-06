@@ -1,0 +1,1310 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WChess</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Chakra+Petch:wght@500;700&family=Orbitron:wght@500;700&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Playfair+Display:wght@500;700&family=Noto+Sans+Symbols+2&display=swap">
+<style>
+:root{
+  --bg:#050806; --accent:#22e58a; --sqL:#2f7d5b; --sqD:#0f2c20;
+  --pw:#f4fff9; --pws:#04120b; --pb:#0a0f0c; --pbs:#6dffb5;
+  --text:#e2f6ec; --onAccent:#03150c; --font:'Rajdhani',system-ui,sans-serif;
+  --panel:color-mix(in srgb,var(--bg),#fff 7%);
+  --line:color-mix(in srgb,var(--bg),var(--accent) 24%);
+  --muted:color-mix(in srgb,var(--text),var(--bg) 45%);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:17px;letter-spacing:.01em;padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px))}
+[hidden]{display:none!important}
+button,select,input{font:inherit;color:inherit}
+h2{font-size:1.05rem;margin:1.1rem 0 .5rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h2:first-child{margin-top:0}
+h3{font-size:1rem;margin:.9rem 0 .4rem}
+.muted{color:var(--muted)} small{font-size:.8em}
+.msg{min-height:1.4em;color:var(--muted);font-size:.95rem}
+
+/* giris */
+#login{position:fixed;inset:0;display:grid;place-items:center;padding:1rem;z-index:50;
+  background:conic-gradient(#08100c 25%,#0d1a13 0 50%,#08100c 0 75%,#0d1a13 0) 0 0/72px 72px}
+.lcard{width:min(440px,100%);background:#070d0a;border:1px solid #1d4a35;border-radius:16px;padding:2rem 1.6rem;box-shadow:0 0 60px #22e58a22;text-align:center}
+.logo{font-size:3.4rem;font-weight:700;letter-spacing:.02em;line-height:1}
+.logo span{color:var(--accent)}
+.tag{color:#9cc5b0;margin:.8rem 0 1.4rem}
+#gbtn{display:flex;justify-content:center;min-height:44px}
+.feat{list-style:none;padding:0;margin:1.2rem 0 0;display:grid;gap:.3rem;color:#7fa793;font-size:.95rem;text-align:left}
+.feat li::before{content:'';display:inline-block;width:.5rem;height:.5rem;background:var(--accent);margin-right:.6rem;border-radius:1px}
+
+/* ust cubuk */
+.top{display:flex;align-items:center;gap:.8rem 1.2rem;padding:.55rem 1rem;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:10;flex-wrap:wrap}
+.brand{font-size:1.6rem;font-weight:700}.brand b{color:var(--accent)}
+nav{display:flex;gap:.2rem;flex-wrap:wrap;flex:1}
+nav button{background:none;border:0;padding:.4rem .8rem;border-radius:8px;cursor:pointer;color:var(--muted);font-weight:600}
+nav button.on{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+nav button .dot{display:inline-block;width:.5rem;height:.5rem;border-radius:50%;background:var(--accent);margin-left:.3rem}
+.me{display:flex;align-items:center;gap:.5rem;font-size:.95rem}
+.av{width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--line);display:inline-grid;place-items:center;font-size:.8rem;flex:none}
+#netBadge{font-size:.8rem;color:var(--muted)}
+
+/* sahne */
+.stage{display:grid;grid-template-columns:minmax(0,auto) minmax(300px,430px);gap:1.4rem;justify-content:center;align-items:start;padding:1rem max(1rem,env(safe-area-inset-left,0px)) 2rem}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.boardcol{--bs:min(100vw - 2rem,100vh - 15rem,680px);width:var(--bs);max-width:100%;margin:0 auto}
+@media(max-width:900px){.boardcol{--bs:min(100vw - 2rem,680px)}}
+.pl{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.35rem 0}
+.pl .nm{display:flex;align-items:center;gap:.5rem;font-weight:700;min-width:0}
+.pl .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clk{font-variant-numeric:tabular-nums;background:var(--panel);border:1px solid var(--line);padding:.1rem .7rem;border-radius:6px;font-weight:700;min-width:4.4rem;text-align:center}
+.pl.act .clk{border-color:var(--accent);color:var(--accent)}
+.boardwrap{position:relative;width:var(--bs);height:var(--bs)}
+#board{width:100%;height:100%;display:grid;grid-template-columns:repeat(8,1fr);border:2px solid var(--line);border-radius:6px;overflow:hidden}
+.sq{position:relative;display:grid;place-items:center;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.sq.l{background:var(--sqL)}.sq.d{background:var(--sqD)}
+.sq::before{content:'';position:absolute;inset:0;pointer-events:none}
+.sq.last::before{background:color-mix(in srgb,var(--accent) 34%,transparent)}
+.sq.sel::before{background:color-mix(in srgb,var(--accent) 60%,transparent)}
+.sq.hint::before{background:color-mix(in srgb,#ffd24a 60%,transparent)}
+.sq.chk::before{background:radial-gradient(circle,#ff3b3bcc 0,#ff3b3b00 75%)}
+.sq.tgt::after{content:'';position:absolute;width:28%;height:28%;border-radius:50%;background:color-mix(in srgb,var(--accent) 75%,transparent);pointer-events:none}
+.sq.cap::after{content:'';position:absolute;inset:4%;border-radius:50%;border:4px solid color-mix(in srgb,var(--accent) 80%,transparent);pointer-events:none}
+.co{position:absolute;font-size:clamp(.5rem,1.6vw,.72rem);font-weight:700;pointer-events:none;z-index:2;line-height:1}
+.sq.l .co{color:var(--sqD)}.sq.d .co{color:var(--sqL)}
+.co.r{top:3px;left:3px}.co.f{bottom:3px;right:3px}
+.p{position:relative;z-index:1;font-size:calc(var(--bs) / 8 * .82);line-height:1;font-family:'Noto Sans Symbols 2','Segoe UI Symbol','DejaVu Sans','Apple Symbols',serif;font-weight:400}
+.p.w{color:var(--pw);--o:var(--pws)}
+.p.b{color:var(--pb);--o:var(--pbs)}
+.p{text-shadow:1px 0 var(--o),-1px 0 var(--o),0 1px var(--o),0 -1px var(--o),1px 1px var(--o),-1px -1px var(--o),1px -1px var(--o),-1px 1px var(--o)}
+#promo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:.6rem;background:#000a;z-index:5;border-radius:6px}
+#promo button{width:calc(var(--bs) / 6);height:calc(var(--bs) / 6);background:var(--sqL);border:2px solid var(--accent);border-radius:10px;cursor:pointer;display:grid;place-items:center}
+#promo .p{font-size:calc(var(--bs) / 8)}
+#banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;background:#050806ee;border:1px solid var(--accent);border-radius:12px;padding:1rem 1.3rem;text-align:center;min-width:60%;box-shadow:0 8px 40px #000a;color:#e2f6ec}
+#banner b{display:block;font-size:1.3rem;color:var(--accent);margin-bottom:.3rem}
+#banner .row2{display:flex;gap:.5rem;justify-content:center;margin-top:.7rem;flex-wrap:wrap}
+.ctrl{display:flex;gap:.4rem;flex-wrap:wrap;margin:.5rem 0}
+#prompt{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:.5rem .8rem;margin:.4rem 0}
+#moves{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.5rem .8rem;max-height:6.2rem;overflow:auto;font-variant-numeric:tabular-nums;font-size:.95rem;line-height:1.55}
+#moves i{font-style:normal;color:var(--muted);margin-right:.2rem}
+#moves span{margin-right:.5rem}
+#moves span.cur{color:var(--accent);font-weight:700}
+
+/* butonlar ve formlar */
+.btn{background:var(--accent);color:var(--onAccent);border:0;padding:.5rem 1rem;border-radius:8px;font-weight:700;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost,.mini.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn:disabled,.mini:disabled{opacity:.4;cursor:not-allowed}
+.mini{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text);border:0;padding:.2rem .6rem;border-radius:6px;cursor:pointer;font-weight:600;font-size:.9rem}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem}
+.seg{display:flex;gap:.25rem;flex-wrap:wrap;margin:.3rem 0 .6rem}
+.seg button{background:transparent;border:1px solid var(--line);border-radius:8px;padding:.3rem .7rem;cursor:pointer;color:var(--muted);font-weight:600}
+.seg button.on{background:color-mix(in srgb,var(--accent) 22%,transparent);border-color:var(--accent);color:var(--text)}
+input[type=text],select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.4rem .6rem;width:100%}
+select option{background:#101a15;color:#e2f6ec}
+.row{display:flex;align-items:center;gap:.5rem;padding:.35rem 0;border-bottom:1px solid color-mix(in srgb,var(--line),transparent 50%)}
+.row:last-child{border-bottom:0}
+.grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.on-dot,.off-dot{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;margin-right:.4rem;background:var(--accent)}
+.off-dot{background:var(--muted);opacity:.5}
+.line{display:flex;gap:.5rem;align-items:center}
+code.k{background:var(--bg);border:1px solid var(--line);padding:.1rem .5rem;border-radius:6px;letter-spacing:.15em;font-weight:700;color:var(--accent)}
+
+/* sohbet */
+#chatLog{height:230px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.5rem;margin:.5rem 0;font-size:.95rem}
+#chatLog div{margin-bottom:.25rem;word-break:break-word}
+#chatLog div.me b{color:var(--accent)}
+#chatLog b{color:#9ad8b9}
+
+/* bulmaca / turnuva / tema */
+.pz{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid color-mix(in srgb,var(--line),transparent 50%);padding:.45rem .2rem;cursor:pointer}
+.pz:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.pz .n{flex:none;background:color-mix(in srgb,var(--accent) 22%,transparent);border-radius:6px;padding:0 .45rem;font-weight:700;font-size:.85rem}
+.pz .ok{color:var(--accent);margin-left:auto}
+.pz.cur{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.tcard{border:1px solid var(--line);border-radius:10px;padding:.7rem;margin:.6rem 0;background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:.3rem;margin:.4rem 0}
+.chip{background:color-mix(in srgb,var(--accent) 16%,transparent);border-radius:999px;padding:.05rem .6rem;font-size:.85rem}
+.chip.win{background:var(--accent);color:var(--onAccent);font-weight:700}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.5rem}
+.presets button{display:flex;align-items:center;gap:.5rem;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem;cursor:pointer;text-align:left}
+.sw{display:grid;grid-template-columns:1fr 1fr;width:30px;height:30px;border-radius:4px;overflow:hidden;flex:none}
+.colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem .8rem;margin:.6rem 0}
+.colors label{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.92rem}
+input[type=color]{width:42px;height:30px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:max(1rem,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#0b1510;border:1px solid var(--accent);color:#e2f6ec;padding:.5rem 1rem;border-radius:10px;z-index:60;max-width:90vw}
+@media(prefers-reduced-motion:no-preference){.sq.chk::before{animation:pulse 1.2s ease-in-out infinite}}
+@keyframes pulse{50%{opacity:.5}}
+</style>
+</head>
+<body>
+<noscript>WChess için JavaScript gerekli.</noscript>
+
+<div id="login">
+  <div class="lcard">
+    <div class="logo">W<span>Chess</span></div>
+    <p class="tag">Arkadaşlarınla oyna, turnuvalara katıl, bulmaca çöz, yapay zekâya meydan oku.</p>
+    <div id="gbtn"></div>
+    <div style="margin-top:.65rem;display:flex;justify-content:center">
+      <button type="button" class="btn ghost" id="offlineStart" style="width:min(280px,100%)">Çevrimdışı Oyna (Girişsiz)</button>
+    </div>
+    <p id="lmsg" class="msg"></p>
+    <ul class="feat">
+      <li>Arkadaşlarınla çevrimiçi maçlar ve sohbet</li>
+      <li>Eleme turnuvaları</li>
+      <li>Mat bulmacaları ve 6 seviyeli yapay zekâ</li>
+      <li>Tahta, taş ve yazı tipi renklerini değiştir</li>
+    </ul>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand">W<b>Chess</b></div>
+    <nav id="nav"></nav>
+    <div class="me"><span id="netBadge"></span><span id="meAvatar"></span><span id="meName"></span><button class="mini ghost" id="logout">Çıkış</button></div>
+  </header>
+
+  <main class="stage">
+    <section class="boardcol">
+      <div class="pl" id="plTop"><div class="nm"></div><div class="clk" hidden></div></div>
+      <div class="boardwrap">
+        <div id="board"></div>
+        <div id="promo" hidden></div>
+        <div id="banner" hidden></div>
+      </div>
+      <div class="pl" id="plBot"><div class="nm"></div><div class="clk" hidden></div></div>
+      <div id="prompt" hidden><span>Rakip beraberlik teklif ediyor.</span><button class="mini" id="pYes">Kabul</button><button class="mini ghost" id="pNo">Reddet</button></div>
+      <div class="ctrl">
+        <button class="mini ghost" id="bFlip">Tahtayı çevir</button>
+        <button class="mini ghost" id="bUndo" hidden>Geri al</button>
+        <button class="mini ghost" id="bHint" hidden>İpucu</button>
+        <button class="mini ghost" id="bDraw" hidden>Beraberlik öner</button>
+        <button class="mini ghost" id="bResign" hidden>Teslim ol</button>
+      </div>
+      <div id="moves" aria-label="Hamleler"></div>
+    </section>
+
+    <aside class="side card" id="views">
+      <section data-v="play">
+        <h2>Yapay zekâ</h2>
+        <div id="aiLevel"></div>
+        <div id="aiColor"></div>
+        <button class="btn" id="aiStart">Oyunu başlat</button>
+        <h2>Çevrimiçi</h2>
+        <p class="muted" id="offNote" hidden>Sunucuya bağlı değilsin. Çevrimiçi özellikler için oyunu <code>node server.js</code> ile açtığın adresten kullan.</p>
+        <div id="tcSeg"></div>
+        <div id="colSeg"></div>
+        <div class="line"><button class="btn" id="qStart">Hızlı eşleşme</button><button class="btn ghost" id="qCancel" hidden>Aramayı bırak</button></div>
+        <div id="incoming"></div>
+        <h3>Arkadaşını davet et</h3>
+        <div id="inviteList"></div>
+      </section>
+
+      <section data-v="puzzle" hidden>
+        <h2>Mat bulmacaları</h2>
+        <p class="muted" id="pzInfo">Bir bulmaca seç. Beyaz oynar ve belirtilen hamlede mat eder.</p>
+        <div id="pzList"></div>
+      </section>
+
+      <section data-v="tourn" hidden>
+        <h2>Turnuvalar</h2>
+        <p class="muted" id="tOff" hidden>Turnuvalar için sunucuya bağlı olmalısın.</p>
+        <div class="card" style="background:var(--bg)" id="tForm">
+          <input type="text" id="tName" maxlength="40" placeholder="Turnuva adı">
+          <div class="seg" id="tSize"></div>
+          <div class="seg" id="tTc"></div>
+          <button class="btn" id="tCreate">Turnuva oluştur</button>
+        </div>
+        <div id="tList"></div>
+      </section>
+
+      <section data-v="social" hidden>
+        <h2>Arkadaşlar</h2>
+        <div class="line">Arkadaş kodun: <code class="k" id="myCode">------</code><button class="mini" id="copyCode">Kopyala</button></div>
+        <div class="line" style="margin:.6rem 0"><input type="text" id="addCode" maxlength="8" placeholder="Arkadaşının kodu"><button class="btn" id="addBtn">Ekle</button></div>
+        <div id="reqList"></div>
+        <div id="friendList"></div>
+        <h2>Sohbet</h2>
+        <select id="chanSel"></select>
+        <div id="chatLog"></div>
+        <div class="line"><input type="text" id="chatIn" maxlength="300" placeholder="Mesaj yaz…"><button class="btn" id="chatSend">Gönder</button></div>
+      </section>
+
+      <section data-v="theme" hidden>
+        <h2>Hazır temalar</h2>
+        <div class="presets" id="presets"></div>
+        <h2>Renkler</h2>
+        <div class="colors" id="colors"></div>
+        <h2>Yazı tipi</h2>
+        <select id="fontSel"></select>
+        <h2>Taş stili</h2>
+        <div id="pstyle"></div>
+        <button class="btn ghost" id="themeReset" style="margin-top:.8rem">Varsayılana dön (siyah-yeşil)</button>
+      </section>
+    </aside>
+  </main>
+</div>
+<div id="toast" hidden></div>
+
+<script>
+/* WChess engine: kurallar, yapay zeka, mat bulmaca cozucu. Bagimlilik yok.
+   Hem tarayicida (WEngine) hem Node'da (require) calisir. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.WEngine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const FILES = 'abcdefgh';
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  // Dizin 0 = a8, dizin 63 = h1. Satir = i >> 3 (0 = 8. yatay), sutun = i & 7.
+  const sqName = i => FILES[i & 7] + (8 - (i >> 3));
+  const nameSq = s => (8 - parseInt(s[1], 10)) * 8 + FILES.indexOf(s[0]);
+  const isW = c => c === c.toUpperCase();
+  const KN = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
+  const KG = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]; // ilk 4 duz, son 4 capraz
+
+  function parseFEN(fen) {
+    const p = fen.trim().split(/\s+/);
+    const b = [];
+    for (const ch of p[0]) {
+      if (ch === '/') continue;
+      if (/\d/.test(ch)) for (let i = 0; i < +ch; i++) b.push('');
+      else b.push(ch);
+    }
+    return {
+      b, t: p[1] || 'w',
+      c: p[2] && p[2] !== '-' ? p[2] : '',
+      e: p[3] && p[3] !== '-' ? nameSq(p[3]) : -1,
+      h: +(p[4] || 0), n: +(p[5] || 1)
+    };
+  }
+
+  function toFEN(s) {
+    let r = '';
+    for (let y = 0; y < 8; y++) {
+      let e = 0;
+      for (let x = 0; x < 8; x++) {
+        const c = s.b[y * 8 + x];
+        if (!c) e++;
+        else { if (e) { r += e; e = 0; } r += c; }
+      }
+      if (e) r += e;
+      if (y < 7) r += '/';
+    }
+    return r + ' ' + s.t + ' ' + (s.c || '-') + ' ' + (s.e < 0 ? '-' : sqName(s.e)) + ' ' + s.h + ' ' + s.n;
+  }
+
+  const key = s => toFEN(s).split(' ').slice(0, 4).join(' ');
+
+  function isAttacked(b, sq, by) {
+    const x = sq & 7, y = sq >> 3, up = by === 'w';
+    const P = up ? 'P' : 'p', N = up ? 'N' : 'n', B = up ? 'B' : 'b', R = up ? 'R' : 'r', Q = up ? 'Q' : 'q', K = up ? 'K' : 'k';
+    const py = up ? y + 1 : y - 1;
+    if (py >= 0 && py < 8) {
+      if (x > 0 && b[py * 8 + x - 1] === P) return true;
+      if (x < 7 && b[py * 8 + x + 1] === P) return true;
+    }
+    for (const [dx, dy] of KN) {
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && nx < 8 && ny >= 0 && ny < 8 && b[ny * 8 + nx] === N) return true;
+    }
+    for (const [dx, dy] of KG) {
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && nx < 8 && ny >= 0 && ny < 8 && b[ny * 8 + nx] === K) return true;
+    }
+    for (let i = 0; i < 8; i++) {
+      const dx = KG[i][0], dy = KG[i][1], diag = i >= 4;
+      let nx = x + dx, ny = y + dy;
+      while (nx >= 0 && nx < 8 && ny >= 0 && ny < 8) {
+        const c = b[ny * 8 + nx];
+        if (c) { if (c === Q || c === (diag ? B : R)) return true; break; }
+        nx += dx; ny += dy;
+      }
+    }
+    return false;
+  }
+
+  function kingSq(b, color) {
+    const k = color === 'w' ? 'K' : 'k';
+    for (let i = 0; i < 64; i++) if (b[i] === k) return i;
+    return -1;
+  }
+
+  function pseudo(s) {
+    const b = s.b, w = s.t === 'w', res = [];
+    const own = c => c !== '' && isW(c) === w;
+    const foe = c => c !== '' && isW(c) !== w;
+    const push = (f, t, extra) => { const m = { f, t }; if (extra) Object.assign(m, extra); res.push(m); };
+    const opp = w ? 'b' : 'w';
+    for (let i = 0; i < 64; i++) {
+      const c = b[i];
+      if (c === '' || !own(c)) continue;
+      const x = i & 7, y = i >> 3, k = c.toLowerCase();
+      if (k === 'p') {
+        const dir = w ? -1 : 1, start = w ? 6 : 1, last = w ? 0 : 7, ny = y + dir;
+        const addP = (to, extra) => {
+          if (ny === last) for (const p of 'qrbn') push(i, to, Object.assign({ promo: p }, extra));
+          else push(i, to, extra);
+        };
+        if (ny >= 0 && ny < 8) {
+          if (b[ny * 8 + x] === '') {
+            addP(ny * 8 + x);
+            if (y === start && b[(y + 2 * dir) * 8 + x] === '') push(i, (y + 2 * dir) * 8 + x, { dp: true });
+          }
+          for (const dx of [-1, 1]) {
+            const nx = x + dx;
+            if (nx < 0 || nx > 7) continue;
+            const to = ny * 8 + nx;
+            if (foe(b[to])) addP(to);
+            else if (to === s.e) push(i, to, { ep: true });
+          }
+        }
+      } else if (k === 'n' || k === 'k') {
+        for (const [dx, dy] of (k === 'n' ? KN : KG)) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || nx > 7 || ny < 0 || ny > 7) continue;
+          const to = ny * 8 + nx;
+          if (!own(b[to])) push(i, to);
+        }
+        if (k === 'k') {
+          if (w && i === 60 && !isAttacked(b, 60, opp)) {
+            if (s.c.includes('K') && b[61] === '' && b[62] === '' && b[63] === 'R' && !isAttacked(b, 61, opp) && !isAttacked(b, 62, opp)) push(60, 62, { cs: 'K' });
+            if (s.c.includes('Q') && b[59] === '' && b[58] === '' && b[57] === '' && b[56] === 'R' && !isAttacked(b, 59, opp) && !isAttacked(b, 58, opp)) push(60, 58, { cs: 'Q' });
+          } else if (!w && i === 4 && !isAttacked(b, 4, opp)) {
+            if (s.c.includes('k') && b[5] === '' && b[6] === '' && b[7] === 'r' && !isAttacked(b, 5, opp) && !isAttacked(b, 6, opp)) push(4, 6, { cs: 'k' });
+            if (s.c.includes('q') && b[3] === '' && b[2] === '' && b[1] === '' && b[0] === 'r' && !isAttacked(b, 3, opp) && !isAttacked(b, 2, opp)) push(4, 2, { cs: 'q' });
+          }
+        }
+      } else {
+        const dirs = k === 'b' ? KG.slice(4) : k === 'r' ? KG.slice(0, 4) : KG;
+        for (const [dx, dy] of dirs) {
+          let nx = x + dx, ny = y + dy;
+          while (nx >= 0 && nx < 8 && ny >= 0 && ny < 8) {
+            const to = ny * 8 + nx, t = b[to];
+            if (t === '') push(i, to);
+            else { if (foe(t)) push(i, to); break; }
+            nx += dx; ny += dy;
+          }
+        }
+      }
+    }
+    return res;
+  }
+
+  function make(s, m) {
+    const b = s.b.slice(), p = b[m.f], w = s.t === 'w', cap = b[m.t];
+    b[m.f] = '';
+    b[m.t] = m.promo ? (w ? m.promo.toUpperCase() : m.promo) : p;
+    if (m.ep) b[m.t + (w ? 8 : -8)] = '';
+    if ((p === 'K' || p === 'k') && Math.abs(m.t - m.f) === 2) {
+      if (m.t === m.f + 2) { b[m.f + 1] = b[m.f + 3]; b[m.f + 3] = ''; }
+      else { b[m.f - 1] = b[m.f - 4]; b[m.f - 4] = ''; }
+    }
+    let c = s.c;
+    const rm = sq => {
+      if (sq === 60) c = c.replace(/[KQ]/g, '');
+      else if (sq === 4) c = c.replace(/[kq]/g, '');
+      else if (sq === 63) c = c.replace('K', '');
+      else if (sq === 56) c = c.replace('Q', '');
+      else if (sq === 7) c = c.replace('k', '');
+      else if (sq === 0) c = c.replace('q', '');
+    };
+    rm(m.f); rm(m.t);
+    return {
+      b, t: w ? 'b' : 'w', c,
+      e: m.dp ? (m.f + m.t) / 2 : -1,
+      h: (p.toLowerCase() === 'p' || cap !== '' || m.ep) ? 0 : s.h + 1,
+      n: s.n + (w ? 0 : 1)
+    };
+  }
+
+  function legal(s) {
+    const us = s.t, them = us === 'w' ? 'b' : 'w';
+    return pseudo(s).filter(m => {
+      const n = make(s, m);
+      return !isAttacked(n.b, kingSq(n.b, us), them);
+    });
+  }
+
+  const inCheck = s => isAttacked(s.b, kingSq(s.b, s.t), s.t === 'w' ? 'b' : 'w');
+
+  function insufficient(s) {
+    const ps = s.b.filter(c => c && c.toLowerCase() !== 'k');
+    if (!ps.length) return true;
+    return ps.length === 1 && /[nb]/i.test(ps[0]);
+  }
+
+  // hist: onceki konum anahtarlari (key) dizisi, simdiki dahil
+  function status(s, hist) {
+    const ms = legal(s);
+    if (!ms.length) {
+      return inCheck(s)
+        ? { over: true, result: 'mate', winner: s.t === 'w' ? 'b' : 'w' }
+        : { over: true, result: 'stalemate', winner: null };
+    }
+    if (s.h >= 100) return { over: true, result: 'fifty', winner: null };
+    if (insufficient(s)) return { over: true, result: 'material', winner: null };
+    if (hist) {
+      const k = key(s);
+      let n = 0;
+      for (const h of hist) if (h === k) n++;
+      if (n >= 3) return { over: true, result: 'repetition', winner: null };
+    }
+    return { over: false, check: inCheck(s) };
+  }
+
+  function find(s, from, to, promo) {
+    return legal(s).find(m => m.f === from && m.t === to && (m.promo || '') === (promo || '')) || null;
+  }
+
+  const uci = m => sqName(m.f) + sqName(m.t) + (m.promo || '');
+
+  function san(s, m) {
+    const p = s.b[m.f], k = p.toLowerCase();
+    let out;
+    if (k === 'k' && Math.abs(m.t - m.f) === 2) out = m.t > m.f ? 'O-O' : 'O-O-O';
+    else {
+      const cap = s.b[m.t] !== '' || m.ep;
+      if (k === 'p') out = (cap ? FILES[m.f & 7] + 'x' : '') + sqName(m.t) + (m.promo ? '=' + m.promo.toUpperCase() : '');
+      else {
+        let dis = '';
+        const others = legal(s).filter(o => o.f !== m.f && o.t === m.t && s.b[o.f] === p);
+        if (others.length) {
+          const sameFile = others.some(o => (o.f & 7) === (m.f & 7));
+          const sameRank = others.some(o => (o.f >> 3) === (m.f >> 3));
+          dis = !sameFile ? FILES[m.f & 7] : !sameRank ? String(8 - (m.f >> 3)) : sqName(m.f);
+        }
+        out = k.toUpperCase() + dis + (cap ? 'x' : '') + sqName(m.t);
+      }
+    }
+    const n = make(s, m);
+    const st = status(n);
+    if (st.over && st.result === 'mate') out += '#';
+    else if (inCheck(n)) out += '+';
+    return out;
+  }
+
+  function perft(s, d) {
+    if (d === 0) return 1;
+    let n = 0;
+    for (const m of legal(s)) n += d === 1 ? 1 : perft(make(s, m), d - 1);
+    return n;
+  }
+
+  // ---- Yapay zeka ----
+  const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+  const PST = {
+    p: [0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
+    n: [-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
+    b: [-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
+    k: [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20]
+  };
+
+  function evaluate(s) {
+    let v = 0;
+    for (let i = 0; i < 64; i++) {
+      const c = s.b[i];
+      if (!c) continue;
+      const k = c.toLowerCase(), w = c === c.toUpperCase();
+      let x = VAL[k];
+      const t = PST[k];
+      if (t) x += t[w ? i : i ^ 56];
+      v += w ? x : -x;
+    }
+    return s.t === 'w' ? v : -v;
+  }
+
+  function order(s, ms) {
+    for (const m of ms) {
+      const cap = s.b[m.t] || (m.ep ? 'p' : '');
+      m.o = (cap ? 10 * VAL[cap.toLowerCase()] - VAL[s.b[m.f].toLowerCase()] / 10 : 0) + (m.promo ? 800 : 0);
+    }
+    return ms.sort((a, b) => b.o - a.o);
+  }
+
+  function quiesce(s, alpha, beta, d) {
+    const stand = evaluate(s);
+    if (stand >= beta) return stand;
+    if (d <= 0) return stand;
+    if (stand > alpha) alpha = stand;
+    const us = s.t, them = us === 'w' ? 'b' : 'w';
+    const ms = order(s, pseudo(s).filter(m => s.b[m.t] !== '' || m.ep || m.promo));
+    for (const m of ms) {
+      const n = make(s, m);
+      if (isAttacked(n.b, kingSq(n.b, us), them)) continue;
+      const sc = -quiesce(n, -beta, -alpha, d - 1);
+      if (sc >= beta) return sc;
+      if (sc > alpha) alpha = sc;
+    }
+    return alpha;
+  }
+
+  function negamax(s, d, alpha, beta, ply) {
+    if (d <= 0) return quiesce(s, alpha, beta, 4);
+    const us = s.t, them = us === 'w' ? 'b' : 'w';
+    let any = false;
+    for (const m of order(s, pseudo(s))) {
+      const n = make(s, m);
+      if (isAttacked(n.b, kingSq(n.b, us), them)) continue;
+      any = true;
+      const sc = -negamax(n, d - 1, -beta, -alpha, ply + 1);
+      if (sc >= beta) return sc;
+      if (sc > alpha) alpha = sc;
+    }
+    if (!any) return isAttacked(s.b, kingSq(s.b, us), them) ? -90000 + ply : 0;
+    return alpha;
+  }
+
+  const LEVELS = { 1: { d: 1, rnd: 0.4 }, 2: { d: 2, rnd: 0.08 }, 3: { d: 3, rnd: 0 }, 4: { d: 4, rnd: 0 }, 5: { d: 5, rnd: 0 }, 6: { d: 6, rnd: 0 } };
+
+  function best(s, level) {
+    const cfg = LEVELS[level] || LEVELS[2];
+    const ms = legal(s);
+    if (!ms.length) return null;
+    if (cfg.rnd && Math.random() < cfg.rnd) return ms[(Math.random() * ms.length) | 0];
+    for (let i = ms.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = ms[i]; ms[i] = ms[j]; ms[j] = t; }
+    order(s, ms);
+    let bm = ms[0], alpha = -Infinity;
+    for (const m of ms) {
+      const sc = -negamax(make(s, m), cfg.d - 1, -Infinity, -alpha, 1);
+      if (sc > alpha) { alpha = sc; bm = m; }
+    }
+    return bm;
+  }
+
+  // ---- Mat bulmacalari ----
+  // Siradaki taraf n hamlede mat yapabilir mi?
+  function mateIn(s, n) {
+    if (n <= 0) return false;
+    return mateMoves(s, n).length > 0;
+  }
+
+  // n hamlede zorunlu mata giden tum ilk hamleler
+  function mateMoves(s, n) {
+    const out = [];
+    for (const m of legal(s)) {
+      const ns = make(s, m), rep = legal(ns);
+      if (!rep.length) { if (inCheck(ns)) out.push(m); continue; }
+      if (n === 1) continue;
+      if (rep.every(r => mateIn(make(ns, r), n - 1))) out.push(m);
+    }
+    return out;
+  }
+
+  return { START, parseFEN, toFEN, key, sqName, nameSq, isW, legal, make, inCheck, status, find, uci, san, perft, best, evaluate, mateIn, mateMoves, kingSq };
+});
+
+</script>
+<script>
+'use strict';
+/* ============ Ayarlar ============ */
+const CLIENT_ID = '689577631982-nnnsr5tpall5dnt93r0o121lucae58t8.apps.googleusercontent.com';
+const SERVER_URL = ''; // '' = bu sayfayı sunan sunucu. Başka sunucu için: 'wss://alanadi.com/ws'
+const E = WEngine;
+const $ = s => document.querySelector(s);
+
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const k in props) {
+    const v = props[k];
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, '');
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) { if (c == null || c === false) continue; e.append(c.nodeType ? c : document.createTextNode(c)); }
+  return e;
+}
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* yoksay */ } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { /* yoksay */ } }
+};
+let toastT = null;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3500); }
+
+/* ============ Tema ============ */
+const PRESETS = {
+  zumrut: { n: 'Zümrüt Gece', sqL: '#2f7d5b', sqD: '#0f2c20', pw: '#f4fff9', pws: '#04120b', pb: '#0a0f0c', pbs: '#6dffb5', accent: '#22e58a' },
+  ahsap: { n: 'Klasik Ahşap', sqL: '#f0d9b5', sqD: '#b58863', pw: '#ffffff', pws: '#2a1a0e', pb: '#1b1209', pbs: '#f3e6cf', accent: '#e0a64b' },
+  buz: { n: 'Buz Mavisi', sqL: '#dce8f5', sqD: '#6f93b8', pw: '#ffffff', pws: '#12263c', pb: '#0f1d2e', pbs: '#cfe3f7', accent: '#4db8ff' },
+  gul: { n: 'Gül', sqL: '#f7e1e7', sqD: '#c9708a', pw: '#ffffff', pws: '#3a1220', pb: '#2a0f19', pbs: '#ffd6e2', accent: '#ff6b9a' },
+  mor: { n: 'Mor Gece', sqL: '#cbbdf2', sqD: '#5b41a0', pw: '#ffffff', pws: '#1c1033', pb: '#150c28', pbs: '#d9ccff', accent: '#a58bff' },
+  gri: { n: 'Gri Slate', sqL: '#d9dee3', sqD: '#5f6d7a', pw: '#ffffff', pws: '#161b20', pb: '#12161a', pbs: '#e1e6ea', accent: '#8fa3b5' }
+};
+const DEF = Object.assign({}, PRESETS.zumrut, { bg: '#050806', font: 'Rajdhani', pstyle: 'solid' });
+delete DEF.n;
+const FONTS = ['Rajdhani', 'Chakra Petch', 'Orbitron', 'Space Grotesk', 'Inter', 'JetBrains Mono', 'Playfair Display'];
+const COLOR_FIELDS = [['sqL', 'Açık kareler'], ['sqD', 'Koyu kareler'], ['pw', 'Beyaz taş'], ['pws', 'Beyaz taş kontur'], ['pb', 'Siyah taş'], ['pbs', 'Siyah taş kontur'], ['accent', 'Vurgu rengi'], ['bg', 'Arka plan']];
+
+const S = {
+  user: null, token: null, ws: null, net: false, local: false,
+  friends: [], requests: [], code: '', online: [], tourns: [], challenges: [],
+  chat: { lobby: [], dm: {}, game: [] }, chan: 'lobby', view: 'play', queued: false, unread: false,
+  sel: { level: 3, aiColor: 'w', color: 'r', tc: '5+0' },
+  theme: Object.assign({}, DEF, LS.get('wchess.theme', {}))
+};
+const lum = hex => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+
+function applyTheme() {
+  const t = S.theme, r = document.documentElement.style;
+  for (const k of ['bg', 'accent', 'sqL', 'sqD', 'pw', 'pws', 'pb', 'pbs']) r.setProperty('--' + k, t[k]);
+  const dark = lum(t.bg) < 0.5;
+  r.setProperty('--text', dark ? '#e2f6ec' : '#101814');
+  r.setProperty('--onAccent', lum(t.accent) > 0.55 ? '#06100a' : '#ffffff');
+  r.setProperty('--font', `'${t.font}', system-ui, sans-serif`);
+  r.setProperty('color-scheme', dark ? 'dark' : 'light');
+  if (G) renderBoard();
+}
+let saveThemeT = null;
+function saveTheme() { clearTimeout(saveThemeT); saveThemeT = setTimeout(() => LS.set('wchess.theme', S.theme), 300); }
+
+/* ============ Oyun durumu ve tahta ============ */
+const FILLED = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+const HOLLOW = { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' };
+function glyph(c) {
+  const k = c.toLowerCase();
+  return ((S.theme.pstyle === 'outline' && E.isW(c)) ? HOLLOW[k] : FILLED[k]) + '︎';
+}
+const RES = { mate: 'Şah mat', stalemate: 'Pat', fifty: '50 hamle kuralı', material: 'Yetersiz materyal', repetition: 'Üçlü tekrar', resign: 'Teslim', timeout: 'Süre bitti', agreement: 'Beraberlik anlaşması' };
+const resultLine = o => RES[o.result] + ' · ' + (o.winner === 'w' ? 'Beyaz kazandı' : o.winner === 'b' ? 'Siyah kazandı' : 'Berabere');
+
+let G = null, gseq = 0;
+function newG(o) {
+  const st = o.st || E.parseFEN(E.START);
+  G = Object.assign({ gid: ++gseq, mode: 'idle', me: null, st, states: [st], hist: [E.key(st)], moves: [], last: null, over: null, sel: null, targets: {}, flip: false, busy: false, pending: false, hint: null, names: { w: 'Beyaz', b: 'Siyah' }, users: {}, clock: null, tc: { m: 0, i: 0 } }, o);
+  $('#banner').hidden = true; $('#promo').hidden = true;
+}
+
+function canMove() {
+  if (!G || G.over || G.busy || G.pending) return false;
+  return ['ai', 'puzzle', 'online'].includes(G.mode) && G.st.t === G.me;
+}
+
+function renderAll() { renderBoard(); renderMoves(); updateBars(); controls(); }
+
+function renderBoard() {
+  const bd = $('#board');
+  bd.textContent = '';
+  if (!G) return;
+  const chk = E.inCheck(G.st) ? E.kingSq(G.st.b, G.st.t) : -1;
+  const hint = G.hint || [];
+  for (let i = 0; i < 64; i++) {
+    const sq = G.flip ? 63 - i : i, x = sq & 7, y = sq >> 3, c = G.st.b[sq];
+    let cls = 'sq ' + ((x + y) % 2 === 0 ? 'l' : 'd');
+    if (G.sel === sq) cls += ' sel';
+    if (G.last && (G.last.f === sq || G.last.t === sq)) cls += ' last';
+    if (sq === chk) cls += ' chk';
+    if (hint.includes(sq)) cls += ' hint';
+    if (G.targets[sq]) cls += c ? ' cap' : ' tgt';
+    const el = h('div', { class: cls, 'data-sq': sq, onclick: () => onSquare(sq) });
+    if (c) el.append(h('span', { class: 'p ' + (E.isW(c) ? 'w' : 'b') }, glyph(c)));
+    if (G.flip ? x === 7 : x === 0) el.append(h('span', { class: 'co r' }, String(8 - y)));
+    if (G.flip ? y === 0 : y === 7) el.append(h('span', { class: 'co f' }, 'abcdefgh'[x]));
+    bd.append(el);
+  }
+}
+
+function onSquare(sq) {
+  if (!canMove()) return;
+  const c = G.st.b[sq];
+  if (G.sel != null && G.targets[sq]) {
+    const ms = G.targets[sq];
+    if (ms.length > 1) return askPromo(ms);
+    return doHuman(ms[0]);
+  }
+  G.hint = null;
+  if (c && E.isW(c) === (G.st.t === 'w')) {
+    G.sel = sq; G.targets = {};
+    for (const m of E.legal(G.st)) if (m.f === sq) (G.targets[m.t] = G.targets[m.t] || []).push(m);
+  } else { G.sel = null; G.targets = {}; }
+  renderBoard();
+}
+
+function askPromo(ms) {
+  const box = $('#promo');
+  box.textContent = '';
+  const white = G.st.t === 'w';
+  for (const p of 'qrbn') {
+    const m = ms.find(x => x.promo === p);
+    const ch = white ? p.toUpperCase() : p;
+    box.append(h('button', { type: 'button', 'aria-label': p, onclick: () => { box.hidden = true; doHuman(m); } }, h('span', { class: 'p ' + (white ? 'w' : 'b') }, glyph(ch))));
+  }
+  box.hidden = false;
+}
+
+function commit(m) {
+  const s = G.st;
+  G.moves.push({ san: E.san(s, m), uci: E.uci(m), f: m.f, t: m.t });
+  G.st = E.make(s, m);
+  G.states.push(G.st);
+  G.hist.push(E.key(G.st));
+  G.last = { f: m.f, t: m.t };
+  G.sel = null; G.targets = {}; G.hint = null;
+  const r = E.status(G.st, G.hist);
+  if (r.over) G.over = { result: r.result, winner: r.winner };
+  renderAll();
+  if (G.over && G.mode !== 'puzzle') showResult();
+}
+
+function doHuman(m) {
+  G.sel = null; G.targets = {};
+  if (G.mode === 'online') {
+    G.pending = true;
+    send({ t: 'move', g: G.id, from: m.f, to: m.t, promo: m.promo || '' });
+    renderBoard();
+    return;
+  }
+  if (G.mode === 'puzzle') return puzzleMove(m);
+  commit(m);
+  if (G.mode === 'ai' && !G.over) aiTurn();
+}
+
+/* ---- Yapay zeka ---- */
+let worker = null, aiSeq = 0; const aiPending = {};
+function fallbackAI(fen, level, cb) {
+  setTimeout(() => { const m = E.best(E.parseFEN(fen), level); cb(m ? { f: m.f, t: m.t, promo: m.promo || '' } : null); }, 30);
+}
+function askAI(fen, level, cb) {
+  const id = ++aiSeq;
+  aiPending[id] = { cb, fen, level };
+  try {
+    if (!worker) {
+      worker = new Worker(URL.createObjectURL(new Blob(["/* WChess engine: kurallar, yapay zeka, mat bulmaca cozucu. Bagimlilik yok.\n   Hem tarayicida (WEngine) hem Node'da (require) calisir. */\n(function (root, factory) {\n  if (typeof module === 'object' && module.exports) module.exports = factory();\n  else root.WEngine = factory();\n})(typeof self !== 'undefined' ? self : this, function () {\n  'use strict';\n\n  const FILES = 'abcdefgh';\n  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';\n  // Dizin 0 = a8, dizin 63 = h1. Satir = i >> 3 (0 = 8. yatay), sutun = i & 7.\n  const sqName = i => FILES[i & 7] + (8 - (i >> 3));\n  const nameSq = s => (8 - parseInt(s[1], 10)) * 8 + FILES.indexOf(s[0]);\n  const isW = c => c === c.toUpperCase();\n  const KN = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];\n  const KG = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]; // ilk 4 duz, son 4 capraz\n\n  function parseFEN(fen) {\n    const p = fen.trim().split(/\\s+/);\n    const b = [];\n    for (const ch of p[0]) {\n      if (ch === '/') continue;\n      if (/\\d/.test(ch)) for (let i = 0; i < +ch; i++) b.push('');\n      else b.push(ch);\n    }\n    return {\n      b, t: p[1] || 'w',\n      c: p[2] && p[2] !== '-' ? p[2] : '',\n      e: p[3] && p[3] !== '-' ? nameSq(p[3]) : -1,\n      h: +(p[4] || 0), n: +(p[5] || 1)\n    };\n  }\n\n  function toFEN(s) {\n    let r = '';\n    for (let y = 0; y < 8; y++) {\n      let e = 0;\n      for (let x = 0; x < 8; x++) {\n        const c = s.b[y * 8 + x];\n        if (!c) e++;\n        else { if (e) { r += e; e = 0; } r += c; }\n      }\n      if (e) r += e;\n      if (y < 7) r += '/';\n    }\n    return r + ' ' + s.t + ' ' + (s.c || '-') + ' ' + (s.e < 0 ? '-' : sqName(s.e)) + ' ' + s.h + ' ' + s.n;\n  }\n\n  const key = s => toFEN(s).split(' ').slice(0, 4).join(' ');\n\n  function isAttacked(b, sq, by) {\n    const x = sq & 7, y = sq >> 3, up = by === 'w';\n    const P = up ? 'P' : 'p', N = up ? 'N' : 'n', B = up ? 'B' : 'b', R = up ? 'R' : 'r', Q = up ? 'Q' : 'q', K = up ? 'K' : 'k';\n    const py = up ? y + 1 : y - 1;\n    if (py >= 0 && py < 8) {\n      if (x > 0 && b[py * 8 + x - 1] === P) return true;\n      if (x < 7 && b[py * 8 + x + 1] === P) return true;\n    }\n    for (const [dx, dy] of KN) {\n      const nx = x + dx, ny = y + dy;\n      if (nx >= 0 && nx < 8 && ny >= 0 && ny < 8 && b[ny * 8 + nx] === N) return true;\n    }\n    for (const [dx, dy] of KG) {\n      const nx = x + dx, ny = y + dy;\n      if (nx >= 0 && nx < 8 && ny >= 0 && ny < 8 && b[ny * 8 + nx] === K) return true;\n    }\n    for (let i = 0; i < 8; i++) {\n      const dx = KG[i][0], dy = KG[i][1], diag = i >= 4;\n      let nx = x + dx, ny = y + dy;\n      while (nx >= 0 && nx < 8 && ny >= 0 && ny < 8) {\n        const c = b[ny * 8 + nx];\n        if (c) { if (c === Q || c === (diag ? B : R)) return true; break; }\n        nx += dx; ny += dy;\n      }\n    }\n    return false;\n  }\n\n  function kingSq(b, color) {\n    const k = color === 'w' ? 'K' : 'k';\n    for (let i = 0; i < 64; i++) if (b[i] === k) return i;\n    return -1;\n  }\n\n  function pseudo(s) {\n    const b = s.b, w = s.t === 'w', res = [];\n    const own = c => c !== '' && isW(c) === w;\n    const foe = c => c !== '' && isW(c) !== w;\n    const push = (f, t, extra) => { const m = { f, t }; if (extra) Object.assign(m, extra); res.push(m); };\n    const opp = w ? 'b' : 'w';\n    for (let i = 0; i < 64; i++) {\n      const c = b[i];\n      if (c === '' || !own(c)) continue;\n      const x = i & 7, y = i >> 3, k = c.toLowerCase();\n      if (k === 'p') {\n        const dir = w ? -1 : 1, start = w ? 6 : 1, last = w ? 0 : 7, ny = y + dir;\n        const addP = (to, extra) => {\n          if (ny === last) for (const p of 'qrbn') push(i, to, Object.assign({ promo: p }, extra));\n          else push(i, to, extra);\n        };\n        if (ny >= 0 && ny < 8) {\n          if (b[ny * 8 + x] === '') {\n            addP(ny * 8 + x);\n            if (y === start && b[(y + 2 * dir) * 8 + x] === '') push(i, (y + 2 * dir) * 8 + x, { dp: true });\n          }\n          for (const dx of [-1, 1]) {\n            const nx = x + dx;\n            if (nx < 0 || nx > 7) continue;\n            const to = ny * 8 + nx;\n            if (foe(b[to])) addP(to);\n            else if (to === s.e) push(i, to, { ep: true });\n          }\n        }\n      } else if (k === 'n' || k === 'k') {\n        for (const [dx, dy] of (k === 'n' ? KN : KG)) {\n          const nx = x + dx, ny = y + dy;\n          if (nx < 0 || nx > 7 || ny < 0 || ny > 7) continue;\n          const to = ny * 8 + nx;\n          if (!own(b[to])) push(i, to);\n        }\n        if (k === 'k') {\n          if (w && i === 60 && !isAttacked(b, 60, opp)) {\n            if (s.c.includes('K') && b[61] === '' && b[62] === '' && b[63] === 'R' && !isAttacked(b, 61, opp) && !isAttacked(b, 62, opp)) push(60, 62, { cs: 'K' });\n            if (s.c.includes('Q') && b[59] === '' && b[58] === '' && b[57] === '' && b[56] === 'R' && !isAttacked(b, 59, opp) && !isAttacked(b, 58, opp)) push(60, 58, { cs: 'Q' });\n          } else if (!w && i === 4 && !isAttacked(b, 4, opp)) {\n            if (s.c.includes('k') && b[5] === '' && b[6] === '' && b[7] === 'r' && !isAttacked(b, 5, opp) && !isAttacked(b, 6, opp)) push(4, 6, { cs: 'k' });\n            if (s.c.includes('q') && b[3] === '' && b[2] === '' && b[1] === '' && b[0] === 'r' && !isAttacked(b, 3, opp) && !isAttacked(b, 2, opp)) push(4, 2, { cs: 'q' });\n          }\n        }\n      } else {\n        const dirs = k === 'b' ? KG.slice(4) : k === 'r' ? KG.slice(0, 4) : KG;\n        for (const [dx, dy] of dirs) {\n          let nx = x + dx, ny = y + dy;\n          while (nx >= 0 && nx < 8 && ny >= 0 && ny < 8) {\n            const to = ny * 8 + nx, t = b[to];\n            if (t === '') push(i, to);\n            else { if (foe(t)) push(i, to); break; }\n            nx += dx; ny += dy;\n          }\n        }\n      }\n    }\n    return res;\n  }\n\n  function make(s, m) {\n    const b = s.b.slice(), p = b[m.f], w = s.t === 'w', cap = b[m.t];\n    b[m.f] = '';\n    b[m.t] = m.promo ? (w ? m.promo.toUpperCase() : m.promo) : p;\n    if (m.ep) b[m.t + (w ? 8 : -8)] = '';\n    if ((p === 'K' || p === 'k') && Math.abs(m.t - m.f) === 2) {\n      if (m.t === m.f + 2) { b[m.f + 1] = b[m.f + 3]; b[m.f + 3] = ''; }\n      else { b[m.f - 1] = b[m.f - 4]; b[m.f - 4] = ''; }\n    }\n    let c = s.c;\n    const rm = sq => {\n      if (sq === 60) c = c.replace(/[KQ]/g, '');\n      else if (sq === 4) c = c.replace(/[kq]/g, '');\n      else if (sq === 63) c = c.replace('K', '');\n      else if (sq === 56) c = c.replace('Q', '');\n      else if (sq === 7) c = c.replace('k', '');\n      else if (sq === 0) c = c.replace('q', '');\n    };\n    rm(m.f); rm(m.t);\n    return {\n      b, t: w ? 'b' : 'w', c,\n      e: m.dp ? (m.f + m.t) / 2 : -1,\n      h: (p.toLowerCase() === 'p' || cap !== '' || m.ep) ? 0 : s.h + 1,\n      n: s.n + (w ? 0 : 1)\n    };\n  }\n\n  function legal(s) {\n    const us = s.t, them = us === 'w' ? 'b' : 'w';\n    return pseudo(s).filter(m => {\n      const n = make(s, m);\n      return !isAttacked(n.b, kingSq(n.b, us), them);\n    });\n  }\n\n  const inCheck = s => isAttacked(s.b, kingSq(s.b, s.t), s.t === 'w' ? 'b' : 'w');\n\n  function insufficient(s) {\n    const ps = s.b.filter(c => c && c.toLowerCase() !== 'k');\n    if (!ps.length) return true;\n    return ps.length === 1 && /[nb]/i.test(ps[0]);\n  }\n\n  // hist: onceki konum anahtarlari (key) dizisi, simdiki dahil\n  function status(s, hist) {\n    const ms = legal(s);\n    if (!ms.length) {\n      return inCheck(s)\n        ? { over: true, result: 'mate', winner: s.t === 'w' ? 'b' : 'w' }\n        : { over: true, result: 'stalemate', winner: null };\n    }\n    if (s.h >= 100) return { over: true, result: 'fifty', winner: null };\n    if (insufficient(s)) return { over: true, result: 'material', winner: null };\n    if (hist) {\n      const k = key(s);\n      let n = 0;\n      for (const h of hist) if (h === k) n++;\n      if (n >= 3) return { over: true, result: 'repetition', winner: null };\n    }\n    return { over: false, check: inCheck(s) };\n  }\n\n  function find(s, from, to, promo) {\n    return legal(s).find(m => m.f === from && m.t === to && (m.promo || '') === (promo || '')) || null;\n  }\n\n  const uci = m => sqName(m.f) + sqName(m.t) + (m.promo || '');\n\n  function san(s, m) {\n    const p = s.b[m.f], k = p.toLowerCase();\n    let out;\n    if (k === 'k' && Math.abs(m.t - m.f) === 2) out = m.t > m.f ? 'O-O' : 'O-O-O';\n    else {\n      const cap = s.b[m.t] !== '' || m.ep;\n      if (k === 'p') out = (cap ? FILES[m.f & 7] + 'x' : '') + sqName(m.t) + (m.promo ? '=' + m.promo.toUpperCase() : '');\n      else {\n        let dis = '';\n        const others = legal(s).filter(o => o.f !== m.f && o.t === m.t && s.b[o.f] === p);\n        if (others.length) {\n          const sameFile = others.some(o => (o.f & 7) === (m.f & 7));\n          const sameRank = others.some(o => (o.f >> 3) === (m.f >> 3));\n          dis = !sameFile ? FILES[m.f & 7] : !sameRank ? String(8 - (m.f >> 3)) : sqName(m.f);\n        }\n        out = k.toUpperCase() + dis + (cap ? 'x' : '') + sqName(m.t);\n      }\n    }\n    const n = make(s, m);\n    const st = status(n);\n    if (st.over && st.result === 'mate') out += '#';\n    else if (inCheck(n)) out += '+';\n    return out;\n  }\n\n  function perft(s, d) {\n    if (d === 0) return 1;\n    let n = 0;\n    for (const m of legal(s)) n += d === 1 ? 1 : perft(make(s, m), d - 1);\n    return n;\n  }\n\n  // ---- Yapay zeka ----\n  const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };\n  const PST = {\n    p: [0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],\n    n: [-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],\n    b: [-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],\n    k: [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20]\n  };\n\n  function evaluate(s) {\n    let v = 0;\n    for (let i = 0; i < 64; i++) {\n      const c = s.b[i];\n      if (!c) continue;\n      const k = c.toLowerCase(), w = c === c.toUpperCase();\n      let x = VAL[k];\n      const t = PST[k];\n      if (t) x += t[w ? i : i ^ 56];\n      v += w ? x : -x;\n    }\n    return s.t === 'w' ? v : -v;\n  }\n\n  function order(s, ms) {\n    for (const m of ms) {\n      const cap = s.b[m.t] || (m.ep ? 'p' : '');\n      m.o = (cap ? 10 * VAL[cap.toLowerCase()] - VAL[s.b[m.f].toLowerCase()] / 10 : 0) + (m.promo ? 800 : 0);\n    }\n    return ms.sort((a, b) => b.o - a.o);\n  }\n\n  function quiesce(s, alpha, beta, d) {\n    const stand = evaluate(s);\n    if (stand >= beta) return stand;\n    if (d <= 0) return stand;\n    if (stand > alpha) alpha = stand;\n    const us = s.t, them = us === 'w' ? 'b' : 'w';\n    const ms = order(s, pseudo(s).filter(m => s.b[m.t] !== '' || m.ep || m.promo));\n    for (const m of ms) {\n      const n = make(s, m);\n      if (isAttacked(n.b, kingSq(n.b, us), them)) continue;\n      const sc = -quiesce(n, -beta, -alpha, d - 1);\n      if (sc >= beta) return sc;\n      if (sc > alpha) alpha = sc;\n    }\n    return alpha;\n  }\n\n  function negamax(s, d, alpha, beta, ply) {\n    if (d <= 0) return quiesce(s, alpha, beta, 4);\n    const us = s.t, them = us === 'w' ? 'b' : 'w';\n    let any = false;\n    for (const m of order(s, pseudo(s))) {\n      const n = make(s, m);\n      if (isAttacked(n.b, kingSq(n.b, us), them)) continue;\n      any = true;\n      const sc = -negamax(n, d - 1, -beta, -alpha, ply + 1);\n      if (sc >= beta) return sc;\n      if (sc > alpha) alpha = sc;\n    }\n    if (!any) return isAttacked(s.b, kingSq(s.b, us), them) ? -90000 + ply : 0;\n    return alpha;\n  }\n\n  const LEVELS = { 1: { d: 1, rnd: 0.4 }, 2: { d: 2, rnd: 0.08 }, 3: { d: 3, rnd: 0 }, 4: { d: 4, rnd: 0 }, 5: { d: 5, rnd: 0 }, 6: { d: 6, rnd: 0 } };\n\n  function best(s, level) {\n    const cfg = LEVELS[level] || LEVELS[2];\n    const ms = legal(s);\n    if (!ms.length) return null;\n    if (cfg.rnd && Math.random() < cfg.rnd) return ms[(Math.random() * ms.length) | 0];\n    for (let i = ms.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = ms[i]; ms[i] = ms[j]; ms[j] = t; }\n    order(s, ms);\n    let bm = ms[0], alpha = -Infinity;\n    for (const m of ms) {\n      const sc = -negamax(make(s, m), cfg.d - 1, -Infinity, -alpha, 1);\n      if (sc > alpha) { alpha = sc; bm = m; }\n    }\n    return bm;\n  }\n\n  // ---- Mat bulmacalari ----\n  // Siradaki taraf n hamlede mat yapabilir mi?\n  function mateIn(s, n) {\n    if (n <= 0) return false;\n    return mateMoves(s, n).length > 0;\n  }\n\n  // n hamlede zorunlu mata giden tum ilk hamleler\n  function mateMoves(s, n) {\n    const out = [];\n    for (const m of legal(s)) {\n      const ns = make(s, m), rep = legal(ns);\n      if (!rep.length) { if (inCheck(ns)) out.push(m); continue; }\n      if (n === 1) continue;\n      if (rep.every(r => mateIn(make(ns, r), n - 1))) out.push(m);\n    }\n    return out;\n  }\n\n  return { START, parseFEN, toFEN, key, sqName, nameSq, isW, legal, make, inCheck, status, find, uci, san, perft, best, evaluate, mateIn, mateMoves, kingSq };\n});\n\n\n/* Yapay zeka hesabini arayuzu dondurmadan arka planda yapar. */\n\nonmessage = function (e) {\n  var d = e.data;\n  var m = WEngine.best(WEngine.parseFEN(d.fen), d.level);\n  postMessage({ id: d.id, m: m ? { f: m.f, t: m.t, promo: m.promo || '' } : null });\n};\n"], {type: 'application/javascript'})));
+      worker.onmessage = e => { const p = aiPending[e.data.id]; delete aiPending[e.data.id]; if (p) p.cb(e.data.m); };
+      worker.onerror = () => {
+        worker = null;
+        for (const k of Object.keys(aiPending)) { const p = aiPending[k]; delete aiPending[k]; fallbackAI(p.fen, p.level, p.cb); }
+      };
+    }
+    worker.postMessage({ fen, level, id });
+  } catch (e) { delete aiPending[id]; fallbackAI(fen, level, cb); }
+}
+function aiTurn() {
+  G.busy = true; updateBars();
+  const gid = G.gid;
+  askAI(E.toFEN(G.st), G.level, r => {
+    if (!G || G.gid !== gid || G.over) return;
+    G.busy = false;
+    const m = r ? E.find(G.st, r.f, r.t, r.promo) : null;
+    if (m) commit(m); else renderAll();
+  });
+}
+const LEVEL_NAMES = ['Acemi', 'Amatör', 'Orta', 'İyi', 'Usta', 'Üstat'];
+function startAI() {
+  const color = S.sel.aiColor === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : S.sel.aiColor;
+  newG({ mode: 'ai', me: color, flip: color === 'b', level: S.sel.level });
+  G.names = { w: color === 'w' ? S.user.name : `Yapay Zekâ (${LEVEL_NAMES[S.sel.level - 1]})`, b: color === 'b' ? S.user.name : `Yapay Zekâ (${LEVEL_NAMES[S.sel.level - 1]})` };
+  renderAll();
+  if (color === 'b') aiTurn();
+}
+function undo() {
+  if (!G || G.mode !== 'ai' || G.busy || !G.moves.length) return;
+  G.over = null; $('#banner').hidden = true;
+  do { G.moves.pop(); G.states.pop(); G.hist.pop(); } while (G.moves.length && G.states[G.states.length - 1].t !== G.me);
+  G.st = G.states[G.states.length - 1];
+  const lm = G.moves[G.moves.length - 1];
+  G.last = lm ? { f: lm.f, t: lm.t } : null;
+  G.sel = null; G.targets = {};
+  renderAll();
+  if (G.st.t !== G.me) aiTurn();
+}
+
+/* ---- Bulmacalar ---- */
+const PUZZLES = [
+  { t: 'Arka sıra baskını', f: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', n: 1 },
+  { t: 'Çoban matı', f: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', n: 1 },
+  { t: 'Boğulmuş şah', f: '6rk/6pp/8/6N1/8/8/8/7K w - - 0 1', n: 1 },
+  { t: 'Şah destekli kale matı', f: 'k7/8/1K6/8/8/8/8/7R w - - 0 1', n: 1 },
+  { t: 'Vezir ve şah', f: '7k/5Q2/6K1/8/8/8/8/8 w - - 0 1', n: 1 },
+  { t: 'Al ve mat et', f: '2r3k1/5ppp/8/8/8/8/5PPP/2R1R1K1 w - - 0 1', n: 1 },
+  { t: 'Biçme makinesi', f: '4k3/8/8/8/8/8/R7/1R2K3 w - - 0 1', n: 2 },
+  { t: 'Fil şahı ve vezir', f: '8/6Q1/8/3B3k/8/8/2r5/7K w - - 0 1', n: 2 },
+  { t: 'Kale çifti', f: '8/R7/8/1p6/8/5R2/2k5/K7 w - - 0 1', n: 2 },
+  { t: 'Fil desteği', f: '8/r7/k7/4BK2/8/2Q5/8/8 w - - 0 1', n: 2 },
+  { t: 'At şahı ile açılış', f: 'r2qkb1r/pp2nppp/3p4/2pNN1B1/2BnP3/3P4/PPP2PPP/R2bK2R w KQkq - 1 1', n: 2 },
+  { t: 'Vezirin köşe oyunu', f: '8/2r2Q2/7B/8/8/8/3K4/7k w - - 0 1', n: 2 },
+  { t: 'Yedinci sıra kaleleri', f: '5R2/7R/8/2K5/8/p5k1/8/8 w - - 0 1', n: 2 },
+  { t: 'Vezir ve fil ikilisi', f: '8/5Q2/K7/8/8/8/1r1B4/7k w - - 0 1', n: 2 }
+];
+const pzKey = () => 'wchess.puz.' + S.user.id;
+function startPuzzle(i) {
+  const p = PUZZLES[i], st = E.parseFEN(p.f);
+  newG({ mode: 'puzzle', st, me: st.t, flip: st.t === 'b' });
+  G.puz = { i, left: p.n };
+  const other = st.t === 'w' ? 'b' : 'w';
+  G.names = { [st.t]: S.user.name, [other]: 'Bulmaca' };
+  renderAll();
+  S.puzCur = i; renderPuzzles();
+  $('#pzInfo').textContent = `${p.t}: ${p.n} hamlede mat et.`;
+}
+function puzzleMove(m) {
+  const valid = E.mateMoves(G.st, G.puz.left).map(E.uci);
+  if (!valid.includes(E.uci(m))) {
+    toast('Bu hamle mata götürmüyor. Tekrar dene.');
+    renderBoard();
+    return;
+  }
+  commit(m);
+  if (G.over) {
+    const solved = LS.get(pzKey(), {});
+    solved[G.puz.i] = true; LS.set(pzKey(), solved);
+    renderPuzzles();
+    const next = G.puz.i + 1 < PUZZLES.length ? G.puz.i + 1 : null;
+    showBanner('Çözüldü!', 'Mat yaptın.', next != null ? [['Sonraki bulmaca', () => startPuzzle(next)]] : []);
+    return;
+  }
+  G.puz.left--; G.busy = true;
+  const gid = G.gid;
+  setTimeout(() => {
+    if (!G || G.gid !== gid) return;
+    const r = E.best(G.st, 2);
+    G.busy = false;
+    if (r) commit(r);
+  }, 450);
+}
+function puzzleHint() {
+  if (!G || G.mode !== 'puzzle' || G.over || G.busy) return;
+  const m = E.mateMoves(G.st, G.puz.left)[0];
+  if (m) { G.hint = [m.f, m.t]; renderBoard(); }
+}
+function renderPuzzles() {
+  const box = $('#pzList'), solved = LS.get(pzKey(), {});
+  box.textContent = '';
+  PUZZLES.forEach((p, i) => box.append(h('button', { class: 'pz' + (S.puzCur === i && G && G.mode === 'puzzle' ? ' cur' : ''), onclick: () => startPuzzle(i) },
+    h('span', { class: 'n' }, 'Mat ' + p.n), h('span', null, p.t), solved[i] ? h('span', { class: 'ok' }, 'Çözüldü') : null)));
+}
+
+/* ---- Oyuncu çubukları, saat, hamle listesi ---- */
+function avatar(u) {
+  if (u && typeof u.picture === 'string' && u.picture.startsWith('https://')) return h('img', { class: 'av', src: u.picture, alt: '', referrerpolicy: 'no-referrer' });
+  return h('span', { class: 'av' }, ((u && u.name) || '?').slice(0, 1).toUpperCase());
+}
+const fmt = ms => { ms = Math.max(0, ms); const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function clockFor(color) {
+  if (!G || G.mode !== 'online' || !G.clock || !G.tc || G.tc.m <= 0) return null;
+  let v = G.clock[color];
+  if (!G.over && G.moves.length >= 2 && G.st.t === color) v -= Date.now() - G.snapAt;
+  return v;
+}
+function fillBar(sel, color) {
+  const el = $(sel), nm = el.querySelector('.nm'), ck = el.querySelector('.clk');
+  nm.textContent = '';
+  const u = G.users && G.users[color];
+  if (u) nm.append(avatar(u));
+  nm.append(h('span', null, G.names[color] + (G.busy && G.mode === 'ai' && G.st.t === color && G.me !== color ? ' · düşünüyor…' : '')));
+  const c = clockFor(color);
+  ck.hidden = c == null;
+  if (c != null) ck.textContent = fmt(c);
+  el.classList.toggle('act', !G.over && G.st.t === color && G.mode !== 'idle');
+}
+function updateBars() {
+  if (!G) return;
+  fillBar('#plTop', G.flip ? 'w' : 'b');
+  fillBar('#plBot', G.flip ? 'b' : 'w');
+}
+setInterval(() => {
+  if (!G || G.mode !== 'online' || !G.clock || G.tc.m <= 0 || G.over) return;
+  for (const [sel, color] of [['#plTop', G.flip ? 'w' : 'b'], ['#plBot', G.flip ? 'b' : 'w']]) {
+    const c = clockFor(color), ck = $(sel + ' .clk');
+    if (c != null) ck.textContent = fmt(c);
+  }
+}, 250);
+
+function renderMoves() {
+  const box = $('#moves');
+  box.textContent = '';
+  if (!G || !G.moves.length) { box.append(h('span', { class: 'muted' }, 'Henüz hamle yok.')); return; }
+  const startN = G.states[0] ? G.states[0].n : 1;
+  const firstBlack = G.states[0] && G.states[0].t === 'b';
+  G.moves.forEach((m, i) => {
+    const ply = i + (firstBlack ? 1 : 0);
+    if (ply % 2 === 0) box.append(h('i', null, (startN + (ply >> 1)) + '.'));
+    else if (i === 0) box.append(h('i', null, startN + '…'));
+    box.append(h('span', { class: i === G.moves.length - 1 ? 'cur' : '' }, m.san));
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+function showBanner(title, sub, actions) {
+  const b = $('#banner');
+  b.textContent = '';
+  b.append(h('b', null, title), h('div', null, sub || ''));
+  const row = h('div', { class: 'row2' });
+  for (const [label, fn] of (actions || [])) row.append(h('button', { class: 'btn', onclick: () => { b.hidden = true; fn(); } }, label));
+  row.append(h('button', { class: 'btn ghost', onclick: () => { b.hidden = true; } }, 'Kapat'));
+  b.append(row);
+  b.hidden = false;
+}
+function showResult() {
+  if (!G || !G.over) return;
+  let sub = '';
+  if (G.mode === 'online' && G.rd && G.me) sub = 'Puan değişimi: ' + (G.rd[G.me] > 0 ? '+' : '') + G.rd[G.me];
+  const mine = G.me && G.over.winner === G.me, lost = G.me && G.over.winner && G.over.winner !== G.me;
+  showBanner(mine ? 'Kazandın!' : lost ? 'Kaybettin' : 'Berabere', resultLine(G.over) + (sub ? ' · ' + sub : ''), []);
+  controls();
+}
+
+function controls() {
+  if (!G) return;
+  const online = G.mode === 'online' && !G.over;
+  $('#bResign').hidden = !(online || (G.mode === 'ai' && !G.over));
+  $('#bDraw').hidden = !online;
+  $('#bDraw').disabled = !!(G.drawOffer && G.drawOffer === G.me);
+  $('#bUndo').hidden = G.mode !== 'ai';
+  $('#bHint').hidden = !(G.mode === 'puzzle' && !G.over);
+  $('#prompt').hidden = !(online && G.drawOffer && G.drawOffer !== G.me);
+}
+
+/* ============ Ağ ============ */
+function wsUrl() {
+  if (SERVER_URL) return SERVER_URL;
+  if (location.protocol === 'file:' || !location.host) return null;
+  return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
+}
+function send(o) { if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify(o)); }
+function setNet() {
+  $('#netBadge').textContent = S.local ? 'Çevrimdışı mod' : S.net ? 'Çevrimiçi' : 'Bağlanıyor…';
+  $('#netBadge').style.color = S.net ? 'var(--accent)' : 'var(--muted)';
+  const off = !S.net;
+  $('#offNote').hidden = !off;
+  $('#qStart').disabled = off; $('#tOff').hidden = !off; $('#tCreate').disabled = off; $('#addBtn').disabled = off;
+  renderInvite(); renderTourns();
+}
+function connectWS() {
+  return new Promise(res => {
+    if (S.ws && S.ws.readyState === 1) return res(S.ws);
+    const url = wsUrl();
+    if (!url) return res(null);
+    let done = false, ws;
+    try { ws = new WebSocket(url); } catch (e) { return res(null); }
+    const to = setTimeout(() => { if (!done) { done = true; try { ws.close(); } catch (e) { /* yoksay */ } res(null); } }, 3500);
+    ws.onopen = () => { if (done) return; done = true; clearTimeout(to); S.ws = ws; S.net = true; res(ws); };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMsg(m); };
+    ws.onclose = () => {
+      if (S.ws === ws) { S.ws = null; S.net = false; if (S.user) setNet(); if (S.token && !S.local) scheduleReconnect(); }
+      if (!done) { done = true; clearTimeout(to); res(null); }
+    };
+    ws.onerror = () => {};
+  });
+}
+let reT = null;
+function scheduleReconnect() {
+  clearTimeout(reT);
+  reT = setTimeout(async () => { const ws = await connectWS(); if (ws) { send({ t: 'resume', token: S.token }); setNet(); } else scheduleReconnect(); }, 3000);
+}
+
+function onMsg(m) {
+  switch (m.t) {
+    case 'auth_ok':
+      S.token = m.token; S.local = false;
+      LS.set('wchess.session', { token: m.token });
+      S.user = m.user; S.code = m.user.code;
+      if ($('#app').hidden) enterApp(); else { setNet(); }
+      break;
+    case 'auth_err':
+      LS.del('wchess.session'); S.token = null;
+      if (!$('#app').hidden) { toast(m.msg); setTimeout(() => location.reload(), 1200); }
+      else { lmsg(m.msg + ' Tekrar giriş yap.'); }
+      break;
+    case 'friends': S.friends = m.friends; S.requests = m.requests; S.code = m.code; renderFriends(); renderInvite(); refreshChan(); break;
+    case 'online': S.online = m.users; break;
+    case 'notice': toast(m.msg); break;
+    case 'challenge': S.challenges = S.challenges.filter(c => c.id !== m.id).concat([m]); renderIncoming(); toast(m.from.name + ' seni oyuna davet ediyor.'); break;
+    case 'game': loadSnapshot(m); break;
+    case 'queued': S.queued = true; updateQueue(); break;
+    case 'queue_cancelled': S.queued = false; updateQueue(); break;
+    case 't_list': S.tourns = m.list; renderTourns(); break;
+    case 'chat_history':
+      if (m.with === 'lobby') S.chat.lobby = m.msgs; else S.chat.dm[m.with] = m.msgs;
+      renderChat(); break;
+    case 'chat': onChat(m); break;
+    default: break;
+  }
+}
+
+function onChat(m) {
+  const mine = m.from.id === S.user.id;
+  if (m.scope === 'lobby') S.chat.lobby.push(m);
+  else if (m.scope === 'game') S.chat.game.push(m);
+  else if (m.scope === 'dm') {
+    const other = mine ? m.to : m.from.id;
+    (S.chat.dm[other] = S.chat.dm[other] || []).push(m);
+    if (!mine && !(S.view === 'social' && S.chan === 'dm:' + other)) toast(m.from.name + ': ' + m.text.slice(0, 60));
+  }
+  if (!mine && S.view !== 'social') { S.unread = true; renderNav(); }
+  renderChat();
+}
+
+function loadSnapshot(s) {
+  const me = S.user.id;
+  const myc = s.white.id === me ? 'w' : s.black.id === me ? 'b' : null;
+  if (!myc) return;
+  const same = G && G.mode === 'online' && G.id === s.id;
+  if (!same) {
+    if (s.over) return;
+    if (G && G.mode === 'online' && !G.over) return;
+    newG({ mode: 'online', me: myc, flip: myc === 'b' });
+    G.id = s.id; S.chat.game = []; S.queued = false; updateQueue();
+    toast('Oyun başladı! Sen ' + (myc === 'w' ? 'beyazsın.' : 'siyahsın.'));
+    G.states = [E.parseFEN(E.START)];
+  }
+  G.st = E.parseFEN(s.fen); G.moves = s.moves; G.last = s.last; G.over = s.over; G.tc = s.tc;
+  G.clock = s.clock; G.snapAt = Date.now(); G.drawOffer = s.drawOffer; G.pending = false; G.rd = s.rd; G.tid = s.tid;
+  G.names = { w: `${s.white.name} (${s.white.rating})`, b: `${s.black.name} (${s.black.rating})` };
+  G.users = { w: s.white, b: s.black };
+  G.sel = null; G.targets = {};
+  renderAll(); refreshChan();
+  if (G.over) showResult(); else $('#banner').hidden = true;
+}
+
+/* ============ Giriş ============ */
+const lmsg = t => { $('#lmsg').textContent = t || ''; };
+function decodeJwt(t) {
+  try {
+    const p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(decodeURIComponent(atob(p).split('').map(c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join('')));
+  } catch (e) { return null; }
+}
+function initGoogle() {
+  const setup = () => {
+    try {
+      google.accounts.id.initialize({ client_id: CLIENT_ID, callback: onCredential, auto_select: false });
+      google.accounts.id.renderButton($('#gbtn'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: 'tr', width: 280 });
+    } catch (e) { lmsg('Google giriş yüklenemedi.'); }
+  };
+  if (window.google && google.accounts && google.accounts.id) setup();
+  else {
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.onload = setup;
+    document.head.appendChild(s);
+  }
+}
+async function onCredential(resp) {
+  lmsg('Giriş yapılıyor…');
+  const prof = decodeJwt(resp.credential);
+  const ws = await connectWS();
+  if (ws) { send({ t: 'auth', credential: resp.credential }); return; }
+  // Sunucu yok: yalnızca yapay zekâ ve bulmacalar için yerel oturum
+  if (!prof || prof.aud !== CLIENT_ID || prof.exp * 1000 < Date.now()) return lmsg('Giriş doğrulanamadı.');
+  S.local = true;
+  S.user = { id: 'local-' + prof.sub, name: prof.name || prof.email || 'Oyuncu', picture: prof.picture || '', local: true };
+  LS.set('wchess.local', { user: S.user, exp: Date.now() + 7 * 864e5 });
+  enterApp();
+}
+function enterApp() {
+  $('#login').hidden = true; $('#app').hidden = false;
+  $('#meName').textContent = S.user.name;
+  $('#meAvatar').textContent = ''; $('#meAvatar').append(avatar(S.user));
+  buildPanels();
+  setNet();
+  newG({ mode: 'idle' });
+  G.names = { w: 'Rakip', b: S.user.name }; G.flip = false;
+  renderAll();
+  showView('play');
+}
+function logout() {
+  LS.del('wchess.session'); LS.del('wchess.local');
+  try { google.accounts.id.disableAutoSelect(); } catch (e) { /* yoksay */ }
+  try { if (S.ws) S.ws.close(); } catch (e) { /* yoksay */ }
+  location.reload();
+}
+function startOfflineGuest() {
+  S.local = true;
+  S.user = { id: 'local-guest', name: 'Oyuncu', picture: '', local: true };
+  enterApp();
+}
+async function boot() {
+  const ob = $('#offlineStart');
+  if (ob) ob.onclick = startOfflineGuest;
+  applyTheme();
+  initGoogle();
+  
+  const sess = LS.get('wchess.session', null), local = LS.get('wchess.local', null);
+  const ws = await connectWS();
+  if (ws && sess && sess.token) { S.token = sess.token; send({ t: 'resume', token: sess.token }); }
+  else if (!ws && local && local.exp > Date.now()) { S.local = true; S.user = local.user; enterApp(); }
+}
+
+/* ============ Paneller ============ */
+function seg(el, opts, val, cb) {
+  el.textContent = ''; el.classList.add('seg');
+  const bs = opts.map(([v, l]) => h('button', { type: 'button', class: v === val ? 'on' : '', onclick: () => { bs.forEach(x => x.classList.remove('on')); bs[opts.findIndex(o => o[0] === v)].classList.add('on'); cb(v); } }, l));
+  bs.forEach(b => el.append(b));
+}
+const VIEWS = [['play', 'Oyna'], ['puzzle', 'Bulmaca'], ['tourn', 'Turnuva'], ['social', 'Arkadaşlar'], ['theme', 'Görünüm']];
+function renderNav() {
+  const nav = $('#nav');
+  nav.textContent = '';
+  for (const [v, l] of VIEWS) nav.append(h('button', { class: S.view === v ? 'on' : '', onclick: () => showView(v) }, l, v === 'social' && S.unread ? h('span', { class: 'dot' }) : null));
+}
+function showView(v) {
+  S.view = v;
+  if (v === 'social') { S.unread = false; renderChat(); }
+  document.querySelectorAll('#views > section').forEach(s => { s.hidden = s.dataset.v !== v; });
+  renderNav();
+}
+const TCS = [['0+0', 'Süresiz'], ['1+0', '1 dk'], ['3+0', '3 dk'], ['3+2', '3+2'], ['5+0', '5 dk'], ['10+0', '10 dk'], ['15+10', '15+10']];
+const tcObj = s => { const [m, i] = s.split('+').map(Number); return { m, i }; };
+
+function buildPanels() {
+  renderNav();
+  seg($('#aiLevel'), LEVEL_NAMES.map((n, i) => [i + 1, (i + 1) + ' ' + n]), S.sel.level, v => { S.sel.level = v; });
+  seg($('#aiColor'), [['w', 'Beyaz'], ['b', 'Siyah'], ['r', 'Rastgele']], S.sel.aiColor, v => { S.sel.aiColor = v; });
+  seg($('#tcSeg'), TCS, S.sel.tc, v => { S.sel.tc = v; });
+  seg($('#colSeg'), [['w', 'Beyaz'], ['b', 'Siyah'], ['r', 'Rastgele']], S.sel.color, v => { S.sel.color = v; });
+  $('#aiStart').onclick = startAI;
+  $('#qStart').onclick = () => send({ t: 'queue', tc: tcObj(S.sel.tc) });
+  $('#qCancel').onclick = () => send({ t: 'queue_cancel' });
+  $('#bFlip').onclick = () => { if (G) { G.flip = !G.flip; renderAll(); } };
+  $('#bUndo').onclick = undo;
+  $('#bHint').onclick = puzzleHint;
+  $('#bDraw').onclick = () => G && G.mode === 'online' && send({ t: 'draw_offer', g: G.id });
+  $('#bResign').onclick = () => {
+    if (!G || G.over) return;
+    if (G.mode === 'online') send({ t: 'resign', g: G.id });
+    else if (G.mode === 'ai') { G.over = { result: 'resign', winner: G.me === 'w' ? 'b' : 'w' }; renderAll(); showResult(); }
+  };
+  $('#pYes').onclick = () => G && send({ t: 'draw_accept', g: G.id });
+  $('#pNo').onclick = () => G && send({ t: 'draw_decline', g: G.id });
+  $('#logout').onclick = logout;
+  renderPuzzles(); renderFriends(); renderInvite(); renderIncoming(); renderTourns(); buildTourForm(); buildSocial(); buildTheme(); updateQueue();
+}
+function updateQueue() { $('#qStart').hidden = S.queued; $('#qCancel').hidden = !S.queued; }
+
+function renderIncoming() {
+  const box = $('#incoming');
+  box.textContent = '';
+  for (const c of S.challenges) {
+    box.append(h('div', { class: 'row' }, avatar(c.from), h('span', { class: 'grow' }, `${c.from.name} davet ediyor · ${c.tc.m ? c.tc.m + '+' + c.tc.i : 'süresiz'}`),
+      h('button', { class: 'mini', onclick: () => { send({ t: 'challenge_accept', id: c.id }); S.challenges = S.challenges.filter(x => x.id !== c.id); renderIncoming(); } }, 'Kabul'),
+      h('button', { class: 'mini ghost', onclick: () => { send({ t: 'challenge_decline', id: c.id }); S.challenges = S.challenges.filter(x => x.id !== c.id); renderIncoming(); } }, 'Reddet')));
+  }
+}
+function renderInvite() {
+  const box = $('#inviteList');
+  if (!box) return;
+  box.textContent = '';
+  if (!S.friends.length) { box.append(h('p', { class: 'muted' }, 'Davet için önce arkadaş ekle.')); return; }
+  for (const f of S.friends) box.append(h('div', { class: 'row' }, h('span', { class: f.online ? 'on-dot' : 'off-dot' }), h('span', { class: 'grow' }, f.name),
+    h('button', { class: 'mini', disabled: !f.online || !S.net, onclick: () => invite(f.id) }, 'Davet et')));
+}
+function invite(id) { send({ t: 'challenge', to: id, color: S.sel.color, tc: tcObj(S.sel.tc) }); }
+
+/* ---- Arkadaşlar ve sohbet ---- */
+function buildSocial() {
+  $('#copyCode').onclick = () => { const t = S.code || ''; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Kod kopyalandı.')).catch(() => toast('Kodun: ' + t)); };
+  $('#addBtn').onclick = () => { const v = $('#addCode').value.trim(); if (v) { send({ t: 'friend_add', code: v }); $('#addCode').value = ''; } };
+  $('#chatSend').onclick = sendChat;
+  $('#chatIn').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+  $('#chanSel').onchange = e => { S.chan = e.target.value; if (S.chan.startsWith('dm:')) send({ t: 'chat_history', with: S.chan.slice(3) }); renderChat(); };
+  refreshChan();
+}
+function renderFriends() {
+  $('#myCode').textContent = S.code || '------';
+  const rq = $('#reqList'), fl = $('#friendList');
+  if (!rq) return;
+  rq.textContent = ''; fl.textContent = '';
+  for (const r of S.requests) rq.append(h('div', { class: 'row' }, avatar(r), h('span', { class: 'grow' }, r.name + ' arkadaşlık istiyor'),
+    h('button', { class: 'mini', onclick: () => send({ t: 'friend_accept', id: r.id }) }, 'Kabul'), h('button', { class: 'mini ghost', onclick: () => send({ t: 'friend_decline', id: r.id }) }, 'Reddet')));
+  if (!S.friends.length) fl.append(h('p', { class: 'muted' }, 'Henüz arkadaşın yok. Kodunu paylaş veya arkadaşının kodunu gir.'));
+  for (const f of S.friends) fl.append(h('div', { class: 'row' }, h('span', { class: f.online ? 'on-dot' : 'off-dot' }), h('span', { class: 'grow' }, f.name + ' ', h('small', { class: 'muted' }, f.rating)),
+    h('button', { class: 'mini', onclick: () => { S.chan = 'dm:' + f.id; send({ t: 'chat_history', with: f.id }); refreshChan(); renderChat(); } }, 'Sohbet'),
+    h('button', { class: 'mini', disabled: !f.online || !S.net, onclick: () => invite(f.id) }, 'Davet'),
+    h('button', { class: 'mini ghost', onclick: () => send({ t: 'friend_remove', id: f.id }) }, 'Sil')));
+}
+function refreshChan() {
+  const sel = $('#chanSel');
+  if (!sel) return;
+  sel.textContent = '';
+  sel.append(h('option', { value: 'lobby' }, 'Lobi (herkes)'));
+  if (G && G.mode === 'online' && !G.over) sel.append(h('option', { value: 'game' }, 'Bu oyun'));
+  for (const f of S.friends) sel.append(h('option', { value: 'dm:' + f.id }, f.name));
+  if (![...sel.options].some(o => o.value === S.chan)) S.chan = 'lobby';
+  sel.value = S.chan;
+}
+function renderChat() {
+  const log = $('#chatLog');
+  if (!log) return;
+  log.textContent = '';
+  const arr = S.chan === 'lobby' ? S.chat.lobby : S.chan === 'game' ? S.chat.game : (S.chat.dm[S.chan.slice(3)] || []);
+  if (!S.net) log.append(h('div', { class: 'muted' }, 'Sohbet için sunucuya bağlı olmalısın.'));
+  for (const m of arr) log.append(h('div', { class: m.from.id === S.user.id ? 'me' : '' }, h('b', null, m.from.name), ' ', m.text));
+  log.scrollTop = log.scrollHeight;
+}
+function sendChat() {
+  const inp = $('#chatIn'), text = inp.value.trim();
+  if (!text || !S.net) return;
+  if (S.chan === 'lobby') send({ t: 'chat', scope: 'lobby', text });
+  else if (S.chan === 'game') send({ t: 'chat', scope: 'game', to: G && G.id, text });
+  else send({ t: 'chat', scope: 'dm', to: S.chan.slice(3), text });
+  inp.value = '';
+}
+
+/* ---- Turnuvalar ---- */
+let tf = { size: 8, tc: '5+0' };
+function buildTourForm() {
+  seg($('#tSize'), [[4, '4 kişi'], [8, '8 kişi'], [16, '16 kişi']], tf.size, v => { tf.size = v; });
+  seg($('#tTc'), TCS.slice(1), tf.tc, v => { tf.tc = v; });
+  $('#tCreate').onclick = () => { send({ t: 't_create', name: $('#tName').value, size: tf.size, tc: tcObj(tf.tc) }); $('#tName').value = ''; };
+}
+function renderTourns() {
+  const box = $('#tList');
+  if (!box) return;
+  box.textContent = '';
+  const me = S.user && S.user.id;
+  for (const t of S.tourns) {
+    const joined = t.players.some(p => p.id === me), mine = t.creator && t.creator.id === me;
+    const stat = t.status === 'open' ? 'Kayıt açık' : t.status === 'running' ? `Devam ediyor · ${t.round}. tur` : 'Bitti';
+    const card = h('div', { class: 'tcard' }, h('b', null, t.name), h('div', { class: 'muted' }, `${stat} · ${t.players.length}/${t.size} · ${t.tc.m ? t.tc.m + '+' + t.tc.i : 'süresiz'} · kurucu ${t.creator ? t.creator.name : '-'}`));
+    const chips = h('div', { class: 'chips' });
+    for (const p of t.players) chips.append(h('span', { class: 'chip' + (t.champion && t.champion.id === p.id ? ' win' : '') }, p.name));
+    card.append(chips);
+    if (t.champion) card.append(h('div', null, 'Şampiyon: ', h('b', null, t.champion.name)));
+    const cur = t.matches.filter(m => m.round === t.round);
+    for (const m of cur) card.append(h('div', { class: 'row' }, h('span', { class: 'grow' }, `${m.a.name} – ${m.b ? m.b.name : 'bay'}`), m.winner ? h('span', { class: 'chip win' }, (m.winner === m.a.id ? m.a : m.b).name) : h('span', { class: 'muted' }, 'oynanıyor')));
+    const act = h('div', { class: 'line', style: 'margin-top:.5rem' });
+    if (t.status === 'open') {
+      if (!joined) act.append(h('button', { class: 'mini', disabled: t.players.length >= t.size, onclick: () => send({ t: 't_join', id: t.id }) }, 'Katıl'));
+      else act.append(h('button', { class: 'mini ghost', onclick: () => send({ t: 't_leave', id: t.id }) }, 'Ayrıl'));
+      if (mine) act.append(h('button', { class: 'mini', onclick: () => send({ t: 't_start', id: t.id }) }, 'Başlat'));
+    }
+    card.append(act);
+    box.append(card);
+  }
+  if (!S.tourns.length) box.append(h('p', { class: 'muted' }, 'Açık turnuva yok. İlk turnuvayı sen oluştur.'));
+}
+
+/* ---- Görünüm ---- */
+function buildTheme() {
+  const pr = $('#presets');
+  pr.textContent = '';
+  for (const k in PRESETS) {
+    const p = PRESETS[k];
+    pr.append(h('button', { onclick: () => { const { n, ...rest } = p; Object.assign(S.theme, rest); saveTheme(); applyTheme(); buildTheme(); } },
+      h('span', { class: 'sw' }, h('i', { style: 'background:' + p.sqL }), h('i', { style: 'background:' + p.sqD }), h('i', { style: 'background:' + p.sqD }), h('i', { style: 'background:' + p.sqL })), p.n));
+  }
+  const cb = $('#colors');
+  cb.textContent = '';
+  for (const [k, label] of COLOR_FIELDS) {
+    cb.append(h('label', null, label, h('input', { type: 'color', value: S.theme[k], oninput: e => { S.theme[k] = e.target.value; saveTheme(); applyTheme(); } })));
+  }
+  const fs = $('#fontSel');
+  fs.textContent = '';
+  for (const f of FONTS) fs.append(h('option', { value: f }, f));
+  fs.value = S.theme.font;
+  fs.onchange = () => { S.theme.font = fs.value; saveTheme(); applyTheme(); };
+  seg($('#pstyle'), [['solid', 'Dolu taşlar'], ['outline', 'Beyaz taşlar içi boş']], S.theme.pstyle, v => { S.theme.pstyle = v; saveTheme(); applyTheme(); });
+  $('#themeReset').onclick = () => { S.theme = Object.assign({}, DEF); saveTheme(); applyTheme(); buildTheme(); };
+}
+
+boot();
+</script>
+</body>
+</html>
